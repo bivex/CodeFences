@@ -75,6 +75,7 @@ export class FileFencesViewProvider implements vscode.TreeDataProvider<FenceTree
         this.actionItem('dry', 'Dry Run', 'fileFences.dryRun', 'list-tree'),
         this.actionItem('sort', 'Organize View', 'fileFences.autoSortFiles', 'files'),
         this.actionItem('watch', this.watching ? 'Stop Watch Mode' : 'Start Watch Mode', 'fileFences.toggleWatchMode', this.watching ? 'debug-stop' : 'watch'),
+        this.actionItem('git-magic', 'Git Magic Quick Commit', 'fileFences.gitMagicQuickCommit', 'git-commit'),
         this.actionItem('output', 'Open Log', 'fileFences.openOutput', 'output')
       ];
     }

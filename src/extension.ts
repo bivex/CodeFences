@@ -14,6 +14,7 @@
  */
 
 import * as vscode from 'vscode';
+import { runGitMagicQuickCommit } from './gitMagic';
 import { FileFencesOrganizer, ScanResult } from './organizer';
 import { getExcludedDirectories, getIgnoreGlobs, shouldIgnoreRelativePath } from './rules';
 import { FileFencesViewProvider } from './view';
@@ -163,6 +164,23 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('fileFences.scanProject', () => runAction('Scan Project', () => organizer.scanWorkspace())),
     vscode.commands.registerCommand('fileFences.dryRun', () => runAction('Dry Run', () => organizer.dryRun())),
     vscode.commands.registerCommand('fileFences.autoSortFiles', () => runAction('Organize View', () => organizer.organizeView())),
+    vscode.commands.registerCommand('fileFences.gitMagicQuickCommit', async () => {
+      try {
+        const result = await vscode.window.withProgress(
+          { location: vscode.ProgressLocation.Notification, title: 'File Fences: Git Magic Quick Commit' },
+          () => runGitMagicQuickCommit(output)
+        );
+        output.show(true);
+        void vscode.window.showInformationMessage(
+          `Git Magic committed ${result.stagedFiles.length} file(s): ${result.commitMessage}`
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        output.appendLine(`[Git Magic] Error: ${message}`);
+        output.show(true);
+        void vscode.window.showErrorMessage(`Git Magic failed: ${message}`);
+      }
+    }),
     vscode.commands.registerCommand('fileFences.toggleWatchMode', () => {
       if (watchers.length > 0) {
         stopWatchMode();

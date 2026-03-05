@@ -15,6 +15,7 @@
     "onCommand:fileFences.scanProject",
     "onCommand:fileFences.autoSortFiles",
     "onCommand:fileFences.dryRun",
+    "onCommand:fileFences.gitMagicQuickCommit",
     "onCommand:fileFences.toggleWatchMode",
     "onView:fileFences.sidebar"
   ],
@@ -36,6 +37,10 @@
       {
         "command": "fileFences.toggleWatchMode",
         "title": "File Fences: Watch Mode"
+      },
+      {
+        "command": "fileFences.gitMagicQuickCommit",
+        "title": "File Fences: Git Magic Quick Commit"
       },
       {
         "command": "fileFences.refreshPanel",
@@ -158,6 +163,11 @@
             "**/.venv/**"
           ],
           "description": "Glob patterns ignored during scan and watch mode."
+        },
+        "fileFences.gitMagicCommitPrefix": {
+          "type": "string",
+          "default": "gitMagic",
+          "description": "Prefix used for timestamped Git Magic quick commits."
         }
       }
     },
@@ -199,6 +209,11 @@
           "command": "fileFences.toggleWatchMode",
           "when": "view == fileFences.sidebar",
           "group": "navigation@4"
+        },
+        {
+          "command": "fileFences.gitMagicQuickCommit",
+          "when": "view == fileFences.sidebar",
+          "group": "navigation@5"
         }
       ]
     }

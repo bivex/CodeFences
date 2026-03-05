@@ -7,6 +7,7 @@ File Fences is a Visual Studio Code extension that organizes project files into 
 - Scan the current workspace and group files into virtual fences.
 - View categories like `Documentation`, `Scripts`, `Images`, `Config`, `Data`, and `Other` in a dedicated sidebar.
 - Open files directly from the categorized tree.
+- Run a Git Magic quick commit that stages all changed files and creates a timestamped commit.
 - Enable watch mode to auto-refresh the virtual view when files change.
 - Review scan and dry-run output in the `File Fences Log` output channel.
 
@@ -16,6 +17,7 @@ File Fences is a Visual Studio Code extension that organizes project files into 
 - `File Fences: Organize View`
 - `File Fences: Dry Run`
 - `File Fences: Watch Mode`
+- `File Fences: Git Magic Quick Commit`
 
 ## Settings
 
@@ -29,7 +31,8 @@ Example workspace settings:
   "fileFences.config": ["json", "yaml", "env", "cfg"],
   "fileFences.data": ["csv", "xml", "xls"],
   "fileFences.excludedDirectories": ["node_modules", ".git", "dist", "build", ".vscode", "coverage"],
-  "fileFences.ignoreGlobs": ["**/node_modules/**", "**/.git/**", "**/coverage/**"]
+  "fileFences.ignoreGlobs": ["**/node_modules/**", "**/.git/**", "**/coverage/**"],
+  "fileFences.gitMagicCommitPrefix": "gitMagic"
 }
 ```
 
@@ -79,3 +82,4 @@ If `npx` cannot find the packager, install it explicitly:
 - Categories are virtual and only affect how the sidebar presents the workspace.
 - Watch mode refreshes the categorized view on create, change, and delete events.
 - Ignored folders and glob patterns are configurable via `excludedDirectories` and `ignoreGlobs`.
+- Git Magic runs `git add -A` and creates a timestamped commit in the selected repository.
