@@ -26,11 +26,21 @@ export interface CategorizedFile {
   rule: FenceRule;
 }
 
+export interface StructureMismatch {
+  workspaceFolder: vscode.WorkspaceFolder;
+  sourcePath: string;
+  relativePath: string;
+  expectedLocation: string;
+  reason: string;
+}
+
 export interface ScanResult {
   filesScanned: number;
   categorizedFiles: number;
   counts: Record<FenceCategory, number>;
   filesByCategory: Record<FenceCategory, CategorizedFile[]>;
+  mismatches: StructureMismatch[];
+  mismatchCount: number;
   durationMs: number;
 }
 
@@ -39,7 +49,7 @@ export class FileFencesOrganizer {
 
   async scanWorkspace(): Promise<ScanResult> {
     const result = await this.collectPlans();
-    this.output.appendLine(`Scan: categorized ${result.categorizedFiles} files across ${result.filesScanned} files.`);
+    this.output.appendLine(`Scan: categorized ${result.categorizedFiles} files across ${result.filesScanned} files. Mismatches: ${result.mismatchCount}.`);
     return result;
   }
 
@@ -51,7 +61,7 @@ export class FileFencesOrganizer {
 
   async organizeView(): Promise<ScanResult> {
     const result = await this.collectPlans();
-    this.output.appendLine(`Organized view refreshed: ${result.categorizedFiles} files grouped by category.`);
+    this.output.appendLine(`Organized view refreshed: ${result.categorizedFiles} files grouped by category. Mismatches: ${result.mismatchCount}.`);
     return result;
   }
 
@@ -59,24 +69,29 @@ export class FileFencesOrganizer {
     const startedAt = Date.now();
     const counts = this.createCounts();
     const filesByCategory = this.createFilesByCategory();
+    const mismatches: StructureMismatch[] = [];
     let filesScanned = 0;
     const rules = getConfiguredRules();
     const excluded = getExcludedDirectories();
     const ignoreGlobs = getIgnoreGlobs();
 
     for (const workspaceFolder of vscode.workspace.workspaceFolders ?? []) {
-      filesScanned += await this.walkDirectory(workspaceFolder.uri.fsPath, workspaceFolder, rules, excluded, ignoreGlobs, filesByCategory, counts);
+      filesScanned += await this.walkDirectory(workspaceFolder.uri.fsPath, workspaceFolder, rules, excluded, ignoreGlobs, filesByCategory, counts, mismatches);
     }
 
     for (const category of Object.keys(filesByCategory) as FenceCategory[]) {
       filesByCategory[category].sort((left, right) => left.relativePath.localeCompare(right.relativePath));
     }
 
+    mismatches.sort((left, right) => left.relativePath.localeCompare(right.relativePath));
+
     return {
       filesScanned,
       categorizedFiles: this.getCategorizedFileCount(filesByCategory),
       counts,
       filesByCategory,
+      mismatches,
+      mismatchCount: mismatches.length,
       durationMs: Date.now() - startedAt
     };
   }
@@ -88,7 +103,8 @@ export class FileFencesOrganizer {
     excluded: Set<string>,
     ignoreGlobs: string[],
     filesByCategory: Record<FenceCategory, CategorizedFile[]>,
-    counts: Record<FenceCategory, number>
+    counts: Record<FenceCategory, number>,
+    mismatches: StructureMismatch[]
   ): Promise<number> {
     const stack = [rootPath];
     let filesScanned = 0;
@@ -128,6 +144,10 @@ export class FileFencesOrganizer {
         if (categorizedFile) {
           filesByCategory[categorizedFile.rule.category].push(categorizedFile);
           counts[categorizedFile.rule.category] += 1;
+          const mismatch = this.detectStructureMismatch(categorizedFile);
+          if (mismatch) {
+            mismatches.push(mismatch);
+          }
         }
       }
     }
@@ -182,6 +202,69 @@ export class FileFencesOrganizer {
         this.output.appendLine(`  ${file.relativePath}`);
       }
     }
+
+    this.output.appendLine(`Structure mismatches: ${result.mismatchCount}`);
+    for (const mismatch of result.mismatches) {
+      this.output.appendLine(`  ${mismatch.relativePath} -> ${mismatch.expectedLocation} (${mismatch.reason})`);
+    }
+  }
+
+  private detectStructureMismatch(file: CategorizedFile): StructureMismatch | undefined {
+    const normalizedPath = normalizeRelativePath(file.relativePath);
+    const fileName = path.basename(normalizedPath).toLowerCase();
+    const extension = path.extname(fileName).replace(/^\./, '');
+
+    if (isDocumentationFile(extension)) {
+      if (normalizedPath.startsWith('docs/') || normalizedPath.startsWith('.github/') || isAllowedRootDocumentation(fileName, normalizedPath)) {
+        return undefined;
+      }
+
+      return this.createMismatch(file, 'docs/', 'documentation file is outside docs/');
+    }
+
+    if (extension === 'sh') {
+      if (normalizedPath.startsWith('scripts/')) {
+        return undefined;
+      }
+
+      return this.createMismatch(file, 'scripts/', 'shell script is outside scripts/');
+    }
+
+    if (isSourceFile(extension)) {
+      if (isAllowedSourcePath(normalizedPath, fileName)) {
+        return undefined;
+      }
+
+      return this.createMismatch(file, 'src/ or scripts/', 'source file is outside the standard source locations');
+    }
+
+    if (isImageFile(extension)) {
+      if (normalizedPath.startsWith('assets/') || normalizedPath.startsWith('docs/')) {
+        return undefined;
+      }
+
+      return this.createMismatch(file, 'assets/', 'image asset is outside assets/');
+    }
+
+    if (isDataFile(extension)) {
+      if (normalizedPath.startsWith('data/')) {
+        return undefined;
+      }
+
+      return this.createMismatch(file, 'data/', 'data file is outside data/');
+    }
+
+    return undefined;
+  }
+
+  private createMismatch(file: CategorizedFile, expectedLocation: string, reason: string): StructureMismatch {
+    return {
+      workspaceFolder: file.workspaceFolder,
+      sourcePath: file.sourcePath,
+      relativePath: file.relativePath,
+      expectedLocation,
+      reason
+    };
   }
 
   private createCounts(): Record<FenceCategory, number> {
@@ -213,4 +296,72 @@ export class FileFencesOrganizer {
   private getCategoryOrder(): FenceCategory[] {
     return ['Documentation', 'Scripts', 'Images', 'Config', 'Data', 'Other'];
   }
+}
+
+function normalizeRelativePath(relativePath: string): string {
+  return relativePath.replace(/\\/g, '/');
+}
+
+function isDocumentationFile(extension: string): boolean {
+  return ['md', 'txt', 'pdf'].includes(extension);
+}
+
+function isSourceFile(extension: string): boolean {
+  return ['ts', 'tsx', 'js', 'jsx'].includes(extension);
+}
+
+function isImageFile(extension: string): boolean {
+  return ['png', 'jpg', 'jpeg', 'svg', 'gif', 'webp'].includes(extension);
+}
+
+function isDataFile(extension: string): boolean {
+  return ['csv', 'xml', 'xls', 'xlsx'].includes(extension);
+}
+
+function isAllowedRootDocumentation(fileName: string, normalizedPath: string): boolean {
+  if (normalizedPath.includes('/')) {
+    return false;
+  }
+
+  return [
+    /^readme(\..+)?$/i,
+    /^changelog(\..+)?$/i,
+    /^license(\..+)?$/i,
+    /^contributing(\..+)?$/i,
+    /^security(\..+)?$/i,
+    /^support(\..+)?$/i,
+    /^code[-_]?of[-_]?conduct(\..+)?$/i,
+    /^todo(\..+)?$/i
+  ].some((pattern) => pattern.test(fileName));
+}
+
+function isAllowedSourcePath(normalizedPath: string, fileName: string): boolean {
+  if (
+    normalizedPath.startsWith('src/') ||
+    normalizedPath.startsWith('scripts/') ||
+    normalizedPath.startsWith('test/') ||
+    normalizedPath.startsWith('tests/') ||
+    normalizedPath.startsWith('.vscode/') ||
+    normalizedPath.startsWith('.github/')
+  ) {
+    return true;
+  }
+
+  if (normalizedPath.includes('/')) {
+    return false;
+  }
+
+  return [
+    /(^|\.)eslint\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)prettier\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)vite\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)vitest\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)jest\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)webpack\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)rollup\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)babel\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)postcss\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)tailwind\.config\.(js|cjs|mjs|ts)$/i,
+    /(^|\.)commitlint\.config\.(js|cjs|mjs|ts)$/i
+  ].some((pattern) => pattern.test(fileName));
 }

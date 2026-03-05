@@ -2,10 +2,13 @@
 
 File Fences is a Visual Studio Code extension that organizes project files into virtual categories, similar to the desktop experience of Stardock Fences, without moving anything on disk.
 
+Project structure notes live in `docs/repository-structure.md`.
+
 ## Features
 
 - Scan the current workspace and group files into virtual fences.
 - View categories like `Documentation`, `Scripts`, `Images`, `Config`, `Data`, and `Other` in a dedicated sidebar.
+- Highlight structure mismatches in a dedicated sidebar section so they are easy to review and fix.
 - Open files directly from the categorized tree.
 - Enable watch mode to auto-refresh the virtual view when files change.
 - Review scan and dry-run output in the `File Fences Log` output channel.
@@ -57,6 +60,14 @@ Ignored directories by default:
 2. Run `npm run compile`
 3. Press `F5` in VS Code to launch the Extension Development Host
 
+## Repository Structure
+
+- `src/` — extension source code
+- `dist/` — generated build output
+- `assets/icons/` — UI assets used by the extension
+- `docs/` — project documentation and structure notes
+- `scripts/` — repository automation helpers
+
 ## Build VSIX
 
 - Run `npm run build:vsix`
@@ -79,3 +90,4 @@ If `npx` cannot find the packager, install it explicitly:
 - Categories are virtual and only affect how the sidebar presents the workspace.
 - Watch mode refreshes the categorized view on create, change, and delete events.
 - Ignored folders and glob patterns are configurable via `excludedDirectories` and `ignoreGlobs`.
+- Structure mismatches are advisory only: the extension flags them, but does not move files automatically.

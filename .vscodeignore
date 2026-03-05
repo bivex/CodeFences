@@ -1,5 +1,9 @@
 src/**
+docs/**
+scripts/**
 tsconfig.json
 .vscode/**
+.gitignore
+*.vsix
 **/*.map
 **/*.ts

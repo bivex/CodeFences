@@ -15,10 +15,10 @@
 
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { CategorizedFile, ScanResult } from './organizer';
+import { CategorizedFile, ScanResult, StructureMismatch } from './organizer';
 import { FenceCategory } from './rules';
 
-type NodeKind = 'group' | 'action' | 'info' | 'category' | 'file';
+type NodeKind = 'group' | 'action' | 'info' | 'category' | 'file' | 'mismatch';
 
 const CATEGORY_ORDER: FenceCategory[] = ['Documentation', 'Scripts', 'Images', 'Config', 'Data', 'Other'];
 
@@ -66,7 +66,7 @@ export class FileFencesViewProvider implements vscode.TreeDataProvider<FenceTree
 
   getChildren(element?: FenceTreeItem): FenceTreeItem[] {
     if (!element) {
-      return [this.groupItem('actions', 'Actions'), ...this.categoryItems(), this.groupItem('status', 'Status')];
+      return [this.groupItem('actions', 'Actions'), this.mismatchGroupItem(), ...this.categoryItems(), this.groupItem('status', 'Status')];
     }
 
     if (element.idValue === 'actions') {
@@ -83,12 +83,17 @@ export class FileFencesViewProvider implements vscode.TreeDataProvider<FenceTree
       return this.fileItems(element.idValue as FenceCategory);
     }
 
+    if (element.idValue === 'mismatches') {
+      return this.mismatchItems();
+    }
+
     if (element.idValue === 'status') {
       const result = this.lastScan;
       return [
         this.infoItem('watch-mode', 'Watch Mode', this.watching ? 'Enabled' : 'Disabled'),
         this.infoItem('scanned', 'Files scanned', String(result?.filesScanned ?? 0)),
         this.infoItem('categorized', 'Categorized files', String(result?.categorizedFiles ?? 0)),
+        this.infoItem('mismatches-count', 'Structure mismatches', String(result?.mismatchCount ?? 0)),
         this.infoItem('duration', 'Last scan (ms)', String(result?.durationMs ?? 0))
       ];
     }
@@ -114,6 +119,21 @@ export class FileFencesViewProvider implements vscode.TreeDataProvider<FenceTree
     return item;
   }
 
+  private mismatchGroupItem(): FenceTreeItem {
+    const count = this.lastScan?.mismatchCount ?? 0;
+    const item = new FenceTreeItem(
+      'group',
+      'mismatches',
+      'Structure mismatches',
+      count > 0 ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.None,
+      undefined,
+      String(count)
+    );
+    item.iconPath = new vscode.ThemeIcon(count > 0 ? 'warning' : 'pass');
+    item.tooltip = count > 0 ? `${count} file(s) need attention` : 'No structure mismatches found';
+    return item;
+  }
+
   private categoryItems(): FenceTreeItem[] {
     return CATEGORY_ORDER.map((category) => {
       const count = this.lastScan?.counts[category] ?? 0;
@@ -133,6 +153,15 @@ export class FileFencesViewProvider implements vscode.TreeDataProvider<FenceTree
 
   private fileItems(category: FenceCategory): FenceTreeItem[] {
     return (this.lastScan?.filesByCategory[category] ?? []).map((file) => this.fileItem(file));
+  }
+
+  private mismatchItems(): FenceTreeItem[] {
+    const mismatches = this.lastScan?.mismatches ?? [];
+    if (mismatches.length === 0) {
+      return [this.infoItem('mismatches-none', 'No mismatches', 'Everything matches the current structure rules')];
+    }
+
+    return mismatches.map((mismatch) => this.mismatchItem(mismatch));
   }
 
   private fileItem(file: CategorizedFile): FenceTreeItem {
@@ -157,6 +186,26 @@ export class FileFencesViewProvider implements vscode.TreeDataProvider<FenceTree
   private infoItem(id: string, label: string, description: string): FenceTreeItem {
     const item = new FenceTreeItem('info', id, label, vscode.TreeItemCollapsibleState.None, undefined, description);
     item.iconPath = new vscode.ThemeIcon('info');
+    return item;
+  }
+
+  private mismatchItem(mismatch: StructureMismatch): FenceTreeItem {
+    const resourceUri = vscode.Uri.file(mismatch.sourcePath);
+    const item = new FenceTreeItem(
+      'mismatch',
+      `mismatch:${mismatch.workspaceFolder.uri.fsPath}:${mismatch.relativePath}`,
+      path.basename(mismatch.relativePath),
+      vscode.TreeItemCollapsibleState.None,
+      {
+        command: 'vscode.open',
+        title: 'Open File',
+        arguments: [resourceUri]
+      },
+      `→ ${mismatch.expectedLocation}`
+    );
+    item.iconPath = new vscode.ThemeIcon('warning');
+    item.resourceUri = resourceUri;
+    item.tooltip = `${mismatch.relativePath}\nExpected: ${mismatch.expectedLocation}\nReason: ${mismatch.reason}`;
     return item;
   }
 

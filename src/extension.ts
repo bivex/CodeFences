@@ -62,7 +62,7 @@ export function activate(context: vscode.ExtensionContext): void {
         output.show(true);
       }
       if (options?.showNotification ?? true) {
-        void vscode.window.showInformationMessage(`File Fences: ${label} complete. Categorized files: ${result.categorizedFiles}.`);
+        void vscode.window.showInformationMessage(`File Fences: ${label} complete. Categorized files: ${result.categorizedFiles}. Mismatches: ${result.mismatchCount}.`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

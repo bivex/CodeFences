@@ -5,6 +5,10 @@
   "version": "0.0.1",
   "publisher": "local",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bivex/CodeFences.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -18,7 +22,7 @@
     "onCommand:fileFences.toggleWatchMode",
     "onView:fileFences.sidebar"
   ],
-  "main": "./out/extension.js",
+  "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
@@ -166,7 +170,7 @@
         {
           "id": "fileFences",
           "title": "File Fences",
-          "icon": "media/fences.svg"
+          "icon": "assets/icons/fences.svg"
         }
       ]
     },
@@ -204,10 +208,10 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./",
+    "compile": "tsc -p ./tsconfig.json",
+    "watch": "tsc -watch -p ./tsconfig.json",
     "vscode:prepublish": "npm run compile",
-    "build:vsix": "npm run compile && npx @vscode/vsce package"
+    "build:vsix": "bash ./scripts/build-vsix.sh"
   },
   "devDependencies": {
     "@types/node": "^20.11.30",
