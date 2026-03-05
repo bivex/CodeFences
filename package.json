@@ -1,0 +1,218 @@
+{
+  "name": "file-fences",
+  "displayName": "File Fences",
+  "description": "Organize project files into virtual categories from a convenient VS Code side panel without moving them on disk.",
+  "version": "0.0.1",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:fileFences.scanProject",
+    "onCommand:fileFences.autoSortFiles",
+    "onCommand:fileFences.dryRun",
+    "onCommand:fileFences.toggleWatchMode",
+    "onView:fileFences.sidebar"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "fileFences.scanProject",
+        "title": "File Fences: Scan Project"
+      },
+      {
+        "command": "fileFences.autoSortFiles",
+        "title": "File Fences: Organize View"
+      },
+      {
+        "command": "fileFences.dryRun",
+        "title": "File Fences: Dry Run"
+      },
+      {
+        "command": "fileFences.toggleWatchMode",
+        "title": "File Fences: Watch Mode"
+      },
+      {
+        "command": "fileFences.refreshPanel",
+        "title": "File Fences: Refresh Panel"
+      },
+      {
+        "command": "fileFences.openOutput",
+        "title": "File Fences: Open Log"
+      }
+    ],
+    "configuration": {
+      "title": "File Fences",
+      "properties": {
+        "fileFences.docs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "md",
+            "txt",
+            "pdf"
+          ],
+          "description": "Extensions routed to docs/."
+        },
+        "fileFences.scripts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "js",
+            "ts",
+            "sh"
+          ],
+          "description": "Extensions routed to scripts/."
+        },
+        "fileFences.images": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "png",
+            "jpg",
+            "svg",
+            "gif"
+          ],
+          "description": "Extensions routed to assets/images/."
+        },
+        "fileFences.config": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "json",
+            "yaml",
+            "env",
+            "cfg"
+          ],
+          "description": "Extensions routed to config/."
+        },
+        "fileFences.data": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "csv",
+            "xml",
+            "xls"
+          ],
+          "description": "Extensions routed to data/."
+        },
+        "fileFences.excludedDirectories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "node_modules",
+            ".git",
+            "dist",
+            "build",
+            ".vscode",
+            ".idea",
+            "coverage",
+            ".next",
+            ".nuxt",
+            ".turbo",
+            ".cache",
+            "target",
+            "vendor",
+            "venv",
+            ".venv"
+          ],
+          "description": "Directory names that File Fences should always ignore."
+        },
+        "fileFences.ignoreGlobs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**",
+            "**/.git/**",
+            "**/dist/**",
+            "**/build/**",
+            "**/.vscode/**",
+            "**/.idea/**",
+            "**/coverage/**",
+            "**/.next/**",
+            "**/.nuxt/**",
+            "**/.turbo/**",
+            "**/.cache/**",
+            "**/target/**",
+            "**/vendor/**",
+            "**/venv/**",
+            "**/.venv/**"
+          ],
+          "description": "Glob patterns ignored during scan and watch mode."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "fileFences",
+          "title": "File Fences",
+          "icon": "media/fences.svg"
+        }
+      ]
+    },
+    "views": {
+      "fileFences": [
+        {
+          "id": "fileFences.sidebar",
+          "name": "Virtual Fences"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "fileFences.scanProject",
+          "when": "view == fileFences.sidebar",
+          "group": "navigation@1"
+        },
+        {
+          "command": "fileFences.dryRun",
+          "when": "view == fileFences.sidebar",
+          "group": "navigation@2"
+        },
+        {
+          "command": "fileFences.autoSortFiles",
+          "when": "view == fileFences.sidebar",
+          "group": "navigation@3"
+        },
+        {
+          "command": "fileFences.toggleWatchMode",
+          "when": "view == fileFences.sidebar",
+          "group": "navigation@4"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile",
+    "build:vsix": "npm run compile && npx @vscode/vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.7.1",
+    "typescript": "^5.4.2"
+  }
+}
